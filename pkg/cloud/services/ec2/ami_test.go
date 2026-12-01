@@ -482,6 +482,7 @@ func TestEKSAMILookUp(t *testing.T) {
 	defer mockCtrl.Finish()
 
 	gpuAMI := infrav1.AmazonLinuxGPU
+	al2023GPUAMI := infrav1.AmazonLinux2023GPU
 	tests := []struct {
 		name       string
 		k8sVersion string
@@ -507,6 +508,47 @@ func TestEKSAMILookUp(t *testing.T) {
 			},
 			want:    "id",
 			wantErr: false,
+		},
+		{
+			name:       "Should return the x86_64 nvidia AL2023 id for AmazonLinux2023GPU on x86_64",
+			k8sVersion: "v1.36.0",
+			arch:       "x86_64",
+			amiType:    &al2023GPUAMI,
+			expect: func(m *mock_ssmiface.MockSSMAPIMockRecorder) {
+				m.GetParameter(context.TODO(), gomock.Eq(&ssm.GetParameterInput{
+					Name: aws.String("/aws/service/eks/optimized-ami/1.36/amazon-linux-2023/x86_64/nvidia/recommended/image_id"),
+				})).Return(&ssm.GetParameterOutput{
+					Parameter: &ssmtypes.Parameter{
+						Value: aws.String("id"),
+					},
+				}, nil)
+			},
+			want:    "id",
+			wantErr: false,
+		},
+		{
+			name:       "Should return the arm64 nvidia AL2023 id for AmazonLinux2023GPU on arm64",
+			k8sVersion: "v1.36.0",
+			arch:       "arm64",
+			amiType:    &al2023GPUAMI,
+			expect: func(m *mock_ssmiface.MockSSMAPIMockRecorder) {
+				m.GetParameter(context.TODO(), gomock.Eq(&ssm.GetParameterInput{
+					Name: aws.String("/aws/service/eks/optimized-ami/1.36/amazon-linux-2023/arm64/nvidia/recommended/image_id"),
+				})).Return(&ssm.GetParameterOutput{
+					Parameter: &ssmtypes.Parameter{
+						Value: aws.String("id"),
+					},
+				}, nil)
+			},
+			want:    "id",
+			wantErr: false,
+		},
+		{
+			name:       "Should return an error for AmazonLinux2023GPU on an unknown architecture",
+			k8sVersion: "v1.36.0",
+			arch:       "ppc64le",
+			amiType:    &al2023GPUAMI,
+			wantErr:    true,
 		},
 		{
 			name:       "Should return an id not corresponding to GPU if AMI type is default",
