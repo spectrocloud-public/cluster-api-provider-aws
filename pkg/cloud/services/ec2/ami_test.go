@@ -482,6 +482,19 @@ func TestEKSAMILookUp(t *testing.T) {
 	defer mockCtrl.Finish()
 
 	gpuAMI := infrav1.AmazonLinuxGPU
+	al2023AMI := infrav1.AmazonLinux2023
+	al2023GPUAMI := infrav1.AmazonLinux2023GPU
+	ssmParam := func(name, value string) func(m *mock_ssmiface.MockSSMAPIMockRecorder) {
+		return func(m *mock_ssmiface.MockSSMAPIMockRecorder) {
+			m.GetParameter(context.TODO(), gomock.Eq(&ssm.GetParameterInput{
+				Name: aws.String(name),
+			})).Return(&ssm.GetParameterOutput{
+				Parameter: &ssmtypes.Parameter{
+					Value: aws.String(value),
+				},
+			}, nil)
+		}
+	}
 	tests := []struct {
 		name       string
 		k8sVersion string
@@ -523,6 +536,45 @@ func TestEKSAMILookUp(t *testing.T) {
 			},
 			want:    "id",
 			wantErr: false,
+		},
+		{
+			name:       "Should return the x86_64 AL2023 standard AMI for AmazonLinux2023 on x86_64",
+			k8sVersion: "v1.36.0",
+			arch:       "x86_64",
+			amiType:    &al2023AMI,
+			expect:     ssmParam("/aws/service/eks/optimized-ami/1.36/amazon-linux-2023/x86_64/standard/recommended/image_id", "al2023-x86"),
+			want:       "al2023-x86",
+		},
+		{
+			name:       "Should return the arm64 AL2023 standard AMI for AmazonLinux2023 on arm64",
+			k8sVersion: "v1.36.0",
+			arch:       "arm64",
+			amiType:    &al2023AMI,
+			expect:     ssmParam("/aws/service/eks/optimized-ami/1.36/amazon-linux-2023/arm64/standard/recommended/image_id", "al2023-arm"),
+			want:       "al2023-arm",
+		},
+		{
+			name:       "Should return the x86_64 nvidia AL2023 AMI for AmazonLinux2023GPU on x86_64",
+			k8sVersion: "v1.36.0",
+			arch:       "x86_64",
+			amiType:    &al2023GPUAMI,
+			expect:     ssmParam("/aws/service/eks/optimized-ami/1.36/amazon-linux-2023/x86_64/nvidia/recommended/image_id", "al2023-gpu-x86"),
+			want:       "al2023-gpu-x86",
+		},
+		{
+			name:       "Should return the arm64 nvidia AL2023 AMI for AmazonLinux2023GPU on arm64",
+			k8sVersion: "v1.36.0",
+			arch:       "arm64",
+			amiType:    &al2023GPUAMI,
+			expect:     ssmParam("/aws/service/eks/optimized-ami/1.36/amazon-linux-2023/arm64/nvidia/recommended/image_id", "al2023-gpu-arm"),
+			want:       "al2023-gpu-arm",
+		},
+		{
+			name:       "Should return an error for AmazonLinux2023GPU with an unknown architecture",
+			k8sVersion: "v1.36.0",
+			arch:       "riscv64",
+			amiType:    &al2023GPUAMI,
+			wantErr:    true,
 		},
 		{
 			name:       "Should return an error if GetParameter call fails with some AWS error",
