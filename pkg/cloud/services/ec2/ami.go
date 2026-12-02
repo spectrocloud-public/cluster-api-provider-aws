@@ -96,6 +96,9 @@ const (
 
 	// EKS GPU AL2023 AMI ID SSM Parameter name.
 	eksGPUAmiAl2023SSMParameterFormat = "/aws/service/eks/optimized-ami/%s/amazon-linux-2023/x86_64/nvidia/recommended/image_id"
+
+	// EKS ARM64 GPU AL2023 AMI ID SSM Parameter name.
+	eksARM64GPUAmiAl2023SSMParameterFormat = "/aws/service/eks/optimized-ami/%s/amazon-linux-2023/arm64/nvidia/recommended/image_id"
 )
 
 // AMILookup contains the parameters used to template AMI names used for lookup.
@@ -351,7 +354,14 @@ func (s *Service) eksAMILookup(ctx context.Context, kubernetesVersion string, ar
 
 	switch *amiType {
 	case infrav1.AmazonLinux2023GPU:
-		paramName = fmt.Sprintf(eksGPUAmiAl2023SSMParameterFormat, formattedVersion)
+		switch architecture {
+		case Arm64ArchitectureTag:
+			paramName = fmt.Sprintf(eksARM64GPUAmiAl2023SSMParameterFormat, formattedVersion)
+		case Amd64ArchitectureTag:
+			paramName = fmt.Sprintf(eksGPUAmiAl2023SSMParameterFormat, formattedVersion)
+		default:
+			return "", fmt.Errorf("cannot look up eks-optimized image for architecture %q", architecture)
+		}
 	case infrav1.AmazonLinuxGPU:
 		paramName = fmt.Sprintf(eksGPUAmiSSMParameterFormat, formattedVersion)
 	default:
