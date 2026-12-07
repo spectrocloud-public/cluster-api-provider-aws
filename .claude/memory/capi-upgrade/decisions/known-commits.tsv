@@ -1,0 +1,40 @@
+# ── INPUT (Gate-1, you edit) — authoritative SHA->category map: <sha> <category> [decision]. '#' = comment. See ../README.md ──
+# reviewer-applied round 3 (2026-07-10 — FINAL) — MIXED commits with force PICK-RESOLVE
+# Engine's default treatment of MIXED (mixed generated+code) is NEEDS-DECISION even
+# when the SHA is listed in resolve-commits.txt. This authoritative override forces
+# PICK-RESOLVE for the MIXED commits so the conflict-resolver handles the split at
+# execute (regen generated / pick code) via its 3-way merge. Human reviews the
+# resolver output at Gate 2.
+24c392cf	F4	PICK-RESOLVE
+fb2387a1	F4	PICK-RESOLVE
+76019cee	F4	PICK-RESOLVE
+89907a44	F4	PICK-RESOLVE
+91dcb84e	F4	PICK-RESOLVE
+2b801f8a	F4	PICK-RESOLVE
+# reviewer-applied round 1 (2026-12-07): v2.12.2 cycle (PCP-8194). F..S = v2.12.1 + the landed v2.12.1 reconcile
+# reviewer-applied round 1 (2026-12-07): output, so every commit below is already a v2.12.1-based resolution. Upstream
+# reviewer-applied round 1 (2026-12-07): delta v2.12.1(13af0663)..v2.12.2 is ROSA/e2e/plantuml + ProviderID-persist only;
+# reviewer-applied round 1 (2026-12-07): `comm -12 <(git diff --name-only v2.12.1 v2.12.2) <(git diff --name-only v2.12.1 S)`
+# reviewer-applied round 1 (2026-12-07): = controllers/awsmachine_controller.go ONLY (touched by 0507092d, disjoint hunk).
+# reviewer-applied round 1 (2026-12-07): MIXED commits: none of their files (code OR generated) changed upstream, so the
+# reviewer-applied round 1 (2026-12-07): committed generated content equals what regen on T would produce -> whole PICK, no split.
+93e7912d	M	PICK
+568ba5a7	F2	PICK
+2a2f201f	F2	PICK
+42b377aa	F2	PICK
+534b7ca4	F2	PICK
+d62957ae	F2	PICK
+# reviewer-applied round 1 (2026-12-07): toolchain/CVE/dep rows — T does NOT cover the fork: T go.mod `go 1.24.0`,
+# reviewer-applied round 1 (2026-12-07): GO_VERSION 1.24.7, no BUILDER_GOLANG_VERSION, no spectro-release.yaml; fork S has
+# reviewer-applied round 1 (2026-12-07): go 1.26.11 / BUILDER_GOLANG_VERSION 1.26.7 / GOTOOLCHAIN=auto. go.mod, go.sum,
+# reviewer-applied round 1 (2026-12-07): Makefile, Dockerfile, .github/ are byte-identical v2.12.1 vs v2.12.2. KEEP (PICK) all.
+# reviewer-applied round 1 (2026-12-07): 739adc42 subject says "update Go version" but only touches awsnode/cni.go (fork behavior fix).
+739adc42	F2	PICK
+ccf24d08	M*	PICK
+7bd41dac	M*	PICK
+d54fe7b0	M*	PICK
+0507092d	M*	PICK
+6573dc59	M*	PICK
+942c30c3	M*	PICK
+58711846	M*	PICK
+cebf4e65	M*	PICK
