@@ -42,3 +42,10 @@ f73e9bb3	L	eks: skip aws:-prefixed tags — uses tags.AwsInternalTagPrefix (fork
 0b29ddfe	M	PCP-1428 AWS FIPS endpoints — adds pkg/utils/resolver_endpoint.go (fork-only new file); session.go uses CustomEndpointResolverForAWS L90,L127
 4d05d66e	L	Fix addons comparison — EKSAddon equality semantic fix (fork current types_test.go L109,L122)
 e1705b54	L	Added tests + conversion.go NodeType round-trip (fork current L40-41, L110-111); NodeType field added by 76019cee's AL2023 support
+# reviewer-applied round 1 (2026-12-07): v2.12.2 cycle (PCP-8194) — CRD/API parity rows (Patch L), keyed by the NEW post-rewrite SHAs.
+# reviewer-applied round 1 (2026-12-07): none of these files changed v2.12.1->v2.12.2; risk is the palette vendorcrd parity (fork-only schema must reach config/vendorcrd/aws), not the rebase.
+2a2f201f	M	PCP-5519 HostResourceGroup — fork-only hostResourceGroupArn/licenseConfigurationArns API+CRD+webhook (T v2.12.2 has 0 refs); applies verbatim; verify fields present in vendorcrd-sync output for aws or CRD pruning drops them
+42b377aa	M	BYO launch template (LaunchTemplate.ID) — fork-only API field + webhook + nodegroup.go; no upstream change to these files v2.12.1..v2.12.2; verify awsmanagedmachinepools CRD in vendorcrd carries launchTemplate.id
+534b7ca4	M	build-green SDK v1->v2 residual + regenerated CRDs (hostResourceGroupArn etc. in awsclusters/awsmachines/awsmachinetemplates/awsmanagedcontrolplanes); generated against v2.12.1 whose CRD inputs are unchanged in v2.12.2; make generate no-drift (T1) must confirm
+d62957ae	M	PCP-7182 eksconfig AL2023 re-implementation — fork-only EKSConfig.spec.nodeType + al2023.go (absent in T); go.mod drift superseded by later CVE picks; verify eksconfigs CRD in vendorcrd carries nodeType
+0507092d	L	PCP-6085 ignition CVE fix (drop ignition v2, DefaultIgnitionVersion 3.4) — only fork commit on an upstream-changed file (controllers/awsmachine_controller.go); upstream hunk L580 (ProviderID PatchObject) disjoint from fork hunk L873; clean 3-way merge (git merge-tree exit 0); confirm both hunks present post-execute
