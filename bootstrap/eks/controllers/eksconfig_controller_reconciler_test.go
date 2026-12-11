@@ -430,6 +430,8 @@ func newAMCP(name string) *ekscontrolplanev1.AWSManagedControlPlane {
 		},
 	}
 	v1beta1conditions.MarkTrue(amcp, ekscontrolplanev1.EKSControlPlaneReadyCondition)
+	// PCP-5325: NodeadmConfigReconciler gates on Status.Ready rather than the condition.
+	amcp.Status.Ready = true
 	return amcp
 }
 
