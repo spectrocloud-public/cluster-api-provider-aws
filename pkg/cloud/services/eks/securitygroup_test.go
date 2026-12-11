@@ -190,9 +190,11 @@ func TestUpdateTagsForEKSManagedSecurityGroup(t *testing.T) {
 	// Denotes that this EKS security group is created by AWS.
 	g.Expect(*describeOutput.SecurityGroups[0].Description).To(Equal("EKS created security group applied to ENI that is attached to EKS Control Plane master nodes, as well as any managed workloads."))
 
-	g.Expect(len(describeOutput.SecurityGroups[0].Tags)).To(Equal(len(desiredTags)))
+	// converters.MapToTags drops AWS-reserved "aws:" keys, so compare against the converted set.
+	expectedTags := converters.TagsToMap(converters.MapToTags(desiredTags))
+	g.Expect(describeOutput.SecurityGroups[0].Tags).To(HaveLen(len(expectedTags)))
 
-	for key, value := range desiredTags {
+	for key, value := range expectedTags {
 		g.Expect(converters.TagsToMap(describeOutput.SecurityGroups[0].Tags)).To(HaveKeyWithValue(key, value))
 	}
 }
