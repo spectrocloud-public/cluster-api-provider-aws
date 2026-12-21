@@ -26,8 +26,8 @@ import (
 	"github.com/go-logr/logr"
 	"github.com/golang/mock/gomock"
 	. "github.com/onsi/gomega"
-	capierrors "sigs.k8s.io/cluster-api/errors"
 	clusterv1 "sigs.k8s.io/cluster-api/api/core/v1beta2"
+	capierrors "sigs.k8s.io/cluster-api/errors"
 
 	ekscontrolplanev1 "sigs.k8s.io/cluster-api-provider-aws/v2/controlplane/eks/api/v1beta2"
 	expinfrav1 "sigs.k8s.io/cluster-api-provider-aws/v2/exp/api/v1beta2"
@@ -179,6 +179,67 @@ func TestIsSymbolicLaunchTemplateVersion(t *testing.T) {
 			if got := isSymbolicLaunchTemplateVersion(tt.version); got != tt.want {
 				t.Errorf("isSymbolicLaunchTemplateVersion(%q) = %v, want %v", tt.version, got, tt.want)
 			}
+		})
+	}
+}
+
+// TestCanPruneLaunchTemplateVersions: prune only when the nodegroup is ACTIVE on the status LT ID and version; always report the in-use version.
+func TestCanPruneLaunchTemplateVersions(t *testing.T) {
+	lt := func(id, version string) *ekstypes.LaunchTemplateSpecification {
+		return &ekstypes.LaunchTemplateSpecification{Id: aws.String(id), Version: aws.String(version)}
+	}
+	ng := func(status ekstypes.NodegroupStatus, id, version string) *ekstypes.Nodegroup {
+		return &ekstypes.Nodegroup{Status: status, LaunchTemplate: lt(id, version)}
+	}
+	v7 := aws.String("7")
+	tests := []struct {
+		name          string
+		statusVersion *string
+		ng            *ekstypes.Nodegroup
+		describeErr   error
+		want          bool
+		wantInUse     []string
+		wantErr       bool
+	}{
+		{"active on status version", v7, ng(ekstypes.NodegroupStatusActive, "lt-1", "7"), nil, true, []string{"7"}, false},
+		{"updating", v7, ng(ekstypes.NodegroupStatusUpdating, "lt-1", "6"), nil, false, []string{"6"}, false},
+		{"active on older version", v7, ng(ekstypes.NodegroupStatusActive, "lt-1", "6"), nil, false, []string{"6"}, false},
+		{"degraded", v7, ng(ekstypes.NodegroupStatusDegraded, "lt-1", "7"), nil, false, []string{"7"}, false},
+		{"other launch template", v7, ng(ekstypes.NodegroupStatusActive, "lt-other", "7"), nil, false, nil, false},
+		{"no launch template", v7, &ekstypes.Nodegroup{Status: ekstypes.NodegroupStatusActive}, nil, false, nil, false},
+		{"nodegroup not found", v7, nil, &ekstypes.ResourceNotFoundException{Message: aws.String("not found")}, true, nil, false},
+		{"describe error", v7, nil, &ekstypes.ServerException{Message: aws.String("boom")}, false, nil, true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			g := NewWithT(t)
+			mockControl := gomock.NewController(t)
+			defer mockControl.Finish()
+			eksMock := mock_eksiface.NewMockEKSAPI(mockControl)
+			eksMock.EXPECT().DescribeNodegroup(gomock.Any(), gomock.Any()).Return(&eks.DescribeNodegroupOutput{Nodegroup: tc.ng}, tc.describeErr)
+
+			log := logger.NewLogger(logr.Discard())
+			s := &NodegroupService{
+				scope: &scope.ManagedMachinePoolScope{
+					Logger:       *log,
+					ControlPlane: &ekscontrolplanev1.AWSManagedControlPlane{Spec: ekscontrolplanev1.AWSManagedControlPlaneSpec{EKSClusterName: "test-cluster"}},
+					ManagedMachinePool: &expinfrav1.AWSManagedMachinePool{
+						Spec:   expinfrav1.AWSManagedMachinePoolSpec{EKSNodegroupName: "test-ng"},
+						Status: expinfrav1.AWSManagedMachinePoolStatus{LaunchTemplateID: aws.String("lt-1"), LaunchTemplateVersion: tc.statusVersion},
+					},
+					MachinePool: &clusterv1.MachinePool{},
+				},
+				EKSClient: eksMock,
+			}
+
+			got, inUse, err := s.CanPruneLaunchTemplateVersions(context.TODO())
+			if tc.wantErr {
+				g.Expect(err).To(HaveOccurred())
+				return
+			}
+			g.Expect(err).NotTo(HaveOccurred())
+			g.Expect(got).To(Equal(tc.want))
+			g.Expect(inUse).To(Equal(tc.wantInUse))
 		})
 	}
 }
